@@ -1,0 +1,119 @@
+proe@10.149.71.76
+
+
+scp proe@10.149.71.76:~/tuandm/jetson_onnx_pack/lut_jetson_nano.csv %USERPROFILE%\Downloads\
+
+
+scp .\jetson_onnx_pack.zip proe@10.149.71.76:/home/proe/tuandm
+
+scp .\benchmark_lut.py.txt proe@10.149.71.76:/home/proe/tuandm
+
+mkdir jetson_onnx_pack
+unzip jetson_onnx_pack.zip -d jetson_onnx_pack
+
+
+sudo nvpmodel -m 0
+sudo jetson_clocks
+sudo nvpmodel -q
+sudo jetson_clocks --fan
+
+
+sudo apt-get install -y nvidia-tensorrt python3-libnvinfer-dev libnvinfer-samples
+
+
+```
+cd ~/tuandm/jetson_onnx_pack
+/usr/bin/python3 -c '
+import glob
+
+def read_varint(buf, pos):
+    val, shift = 0, 0
+    while True:
+        b = buf[pos]; pos += 1
+        val |= (b & 0x7F) << shift
+        if not (b & 0x80): return val, pos
+        shift += 7
+
+def write_varint(val):
+    out = bytearray()
+    while True:
+        b = val & 0x7F; val >>= 7
+        if val: out.append(b | 0x80)
+        else: out.append(b); return bytes(out)
+
+def iter_fields(buf):
+    pos, n = 0, len(buf)
+    while pos < n:
+        start = pos
+        tag, pos = read_varint(buf, pos)
+        fnum, wtype = tag >> 3, tag & 0x07
+        if wtype == 0: _, pos = read_varint(buf, pos); payload = None
+        elif wtype == 1: pos += 8; payload = None
+        elif wtype == 2: length, pos = read_varint(buf, pos); payload = buf[pos:pos+length]; pos += length
+        elif wtype == 5: pos += 4; payload = None
+        yield fnum, wtype, payload, buf[start:pos]
+
+def set_tensor_name(t_buf, new_name):
+    out = bytearray()
+    for f, w, p, r in iter_fields(t_buf):
+        if f != 8:
+            out.extend(r)
+    nb = new_name.encode("utf-8")
+    out.extend(write_varint((8 << 3) | 2))
+    out.extend(write_varint(len(nb)))
+    out.extend(nb)
+    return bytes(out)
+
+def get_str(buf, target):
+    for f, w, p, _ in iter_fields(buf):
+        if f == target and w == 2: return p.decode("utf-8")
+    return ""
+
+for path in sorted(glob.glob("onnx_models/my_*.onnx")):
+    data = open(path, "rb").read()
+    out_model = bytearray()
+    converted = 0
+    for fnum, wtype, payload, raw in iter_fields(data):
+        if fnum == 7 and wtype == 2:
+            init_map = {}
+            for f, w, p, _ in iter_fields(payload):
+                if f == 5 and w == 2:
+                    init_map[get_str(p, 8)] = p
+            new_g = bytearray()
+            for f, w, p, r in iter_fields(payload):
+                if f == 1 and w == 2:
+                    op_type, ins, outs, attrs = "", [], [], []
+                    for nf, nw, np, _ in iter_fields(p):
+                        if nf == 1 and nw == 2: ins.append(np.decode("utf-8"))
+                        elif nf == 2 and nw == 2: outs.append(np.decode("utf-8"))
+                        elif nf == 4 and nw == 2: op_type = np.decode("utf-8")
+                        elif nf == 5 and nw == 2: attrs.append(np)
+                    t_raw = None
+                    if op_type == "Constant" and len(outs) == 1:
+                        for a in attrs:
+                            aname, at = "", None
+                            for af, aw, ap, _ in iter_fields(a):
+                                if af == 1 and aw == 2: aname = ap.decode("utf-8")
+                                elif af == 5 and aw == 2: at = ap
+                            if aname == "value" and at is not None:
+                                t_raw = set_tensor_name(at, outs[0])
+                                break
+                    elif op_type == "Identity" and len(ins) == 1 and len(outs) == 1 and ins[0] in init_map:
+                        t_raw = set_tensor_name(init_map[ins[0]], outs[0])
+                    if t_raw is not None:
+                        init_map[outs[0]] = t_raw
+                        new_g.extend(write_varint((5 << 3) | 2))
+                        new_g.extend(write_varint(len(t_raw)))
+                        new_g.extend(t_raw)
+                        converted += 1
+                        continue
+                new_g.extend(r)
+            out_model.extend(write_varint((7 << 3) | 2))
+            out_model.extend(write_varint(len(new_g)))
+            out_model.extend(new_g)
+        else:
+            out_model.extend(raw)
+    open(path, "wb").write(out_model)
+    print(f"{path}: da chuyen {converted} node sang initializer")
+'
+```
