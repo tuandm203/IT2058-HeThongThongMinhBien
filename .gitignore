@@ -1,2 +1,12 @@
-/venv
+venv/
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Dữ liệu và kết quả huấn luyện
+/data/
+/outputs/
 /image
+*.pt
+*.pth
+deploy/jetson_nano/jetson_onnx_pack.zip

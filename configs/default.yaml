@@ -1,0 +1,37 @@
+# Cấu hình mặc định, lấy từ notebooks/main.ipynb.
+# Có thể ghi đè vài tham số từ dòng lệnh, xem: python -m src.train --help
+
+# --- Dữ liệu ---
+data_dir: data/FEFT          # chứa 3 thư mục con: train/ valid/ test/
+image_size: [224, 320]       # [cao, rộng]
+num_workers: 4
+
+# --- Huấn luyện ---
+output_dir: outputs/default
+seeds: [42]                  # chạy nhiều seed: [42, 100, 2024, 777, 999]
+epochs: 30
+batch_size: 32
+lr: 1.0e-4
+min_lr_ratio: 0.15           # eta_min = lr * min_lr_ratio (cosine)
+weight_decay: 0.05
+save_after_epoch: 15         # chỉ xét lưu best model SAU epoch này
+
+# --- Mô hình ---
+dropout: 0.3
+
+# --- Loss ---
+focal_gamma: 2.0
+class_weight_power: 0.5      # alpha = balanced_weight ** power
+kd_temperature: 3.0
+max_lambda_kd: 0.5
+lambda_feat: 0.2
+max_beta_cost: 0.25
+exit_weights: [0.4, 0.5, 1.0]
+exit_costs: [0.25, 0.55, 1.0]  # chi phí tương đối, KHÔNG phải FLOPs đo thực tế
+kd_warmup_epochs: 5          # trước epoch này: chưa bật KD và phạt chi phí
+kd_peak_epoch: 15            # KD và phạt chi phí đạt đỉnh tại epoch này
+
+# --- Chọn best model / đánh giá ---
+val_f1_weights: [0.2, 0.3, 0.5]   # trọng số Macro-F1 của Exit 1 / 2 / 3
+gate_thresholds: [0.3, 0.5, 0.7]
+focus_class: X sign          # lớp khó: báo cáo recall và liệt kê ảnh đoán sai

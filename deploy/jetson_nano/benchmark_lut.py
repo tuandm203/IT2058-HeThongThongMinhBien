@@ -1,4 +1,3 @@
-cat << 'EOF' > ~/jetson_onnx_pack/benchmark_lut.py
 import csv
 import os
 import re
@@ -145,4 +144,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-EOF

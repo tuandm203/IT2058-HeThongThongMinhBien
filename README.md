@@ -22,7 +22,7 @@ mô hình tự động phân loại mặt cắt tim thai thành các nhãn chu�
 - **Hiện tại:** ConvNeXt-Tiny + Focal Loss → Macro F1 = 95.08% (+2.08% so với paper).
 - **Mục tiêu Q1:** mạng **multi-exit (suy luận theo độ khó)** + **knowledge distillation
   tập trung lớp khó** + tối ưu triển khai trên **Jetson Nano**.
-  Chi tiết xem `Bao-cao-tuan1.docx` và `mục tiêu là Q1 tốt.docx`.
+  Chi tiết xem [docs/report.md](docs/report.md).
 
 ## Kiến trúc ConvNeXt (tham khảo)
 
@@ -71,12 +71,79 @@ flowchart LR
 ## Cấu trúc thư mục
 
 ```text
-IT2058-HeThongThongMinhBien/
-├── README.md
-├── Bao-cao-tuan1.docx
-└── mục tiêu là Q1 tốt.docx
+├── configs/default.yaml     # toàn bộ siêu tham số
+├── src/
+│   ├── config.py            # đọc cấu hình YAML
+│   ├── preprocess.py        # che UI, cắt ROI Doppler, augmentation
+│   ├── data.py              # đọc dataset, DataLoader
+│   ├── model.py             # MultiExitConvNeXt (3 exit + gate)
+│   ├── losses.py            # Focal Loss, Self-KD + gate loss
+│   ├── train.py             # huấn luyện
+│   ├── evaluate.py          # đánh giá trên tập test
+│   └── plots.py             # đồ thị hội tụ, xem thử ảnh tiền xử lý
+├── scripts/train.sh         # huấn luyện + đánh giá bằng một lệnh
+├── notebooks/
+│   ├── main.ipynb           # notebook chính, gốc của src/
+│   └── archive/             # các thí nghiệm cũ
+├── deploy/jetson_nano/      # đo độ trễ TensorRT trên Jetson Nano
+└── docs/                    # báo cáo, slide
 ```
 
-## Ghi chú
+## Huấn luyện trên Linux
 
-(Mã nguồn, kết quả thực nghiệm, tiến độ... sẽ cập nhật dần.)
+**1. Cài đặt** (Python ≥ 3.10):
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -c "import torch; print(torch.cuda.is_available())"   # phải in True
+```
+
+**2. Chuẩn bị dữ liệu.** Nhãn lấy theo tên thư mục chứa ảnh:
+
+```text
+<data_dir>/
+├── train/  Aorta/  Flows/  Other/  V sign/  X sign/
+├── valid/  ...
+└── test/   ...
+```
+
+Kiểm tra bước tiền xử lý (lưu ảnh vào `outputs/preprocess_samples.png`):
+
+```bash
+python -m src.plots --data-dir <data_dir>
+```
+
+**3. Huấn luyện và đánh giá:**
+
+```bash
+bash scripts/train.sh <data_dir>
+
+# Nhiều seed, đổi nơi lưu kết quả
+OUTPUT_DIR=outputs/all_seeds bash scripts/train.sh <data_dir> --seeds 42 100 2024 777 999
+
+# Chạy nền qua SSH, log ở outputs/default/train.log
+nohup bash scripts/train.sh <data_dir> > /dev/null 2>&1 &
+```
+
+Hoặc chạy riêng từng bước:
+
+```bash
+python -m src.train --data-dir <data_dir> --output-dir outputs/exp1
+python -m src.evaluate --run-dir outputs/exp1
+```
+
+Siêu tham số nằm trong `configs/default.yaml`; dùng file khác bằng `--config`.
+Lần chạy đầu cần mạng để tải trọng số ConvNeXt-Tiny pretrained (109 MB).
+
+**Kết quả** trong thư mục output:
+
+| File | Nội dung |
+|---|---|
+| `best_model_seed_*.pt` | trọng số tốt nhất theo W-F1 trên tập valid (chỉ xét sau epoch 15) |
+| `history_seed_*.json`, `curves_seed_*.png` | chỉ số từng epoch và đồ thị |
+| `seeds_summary.csv` | xếp hạng các seed |
+| `test_metrics_seed_*.csv` | kết quả test: từng exit và thoát sớm theo ngưỡng gate |
+| `focus_errors_seed_*.csv` | ảnh `X sign` bị Exit 3 đoán sai |
+| `config.yaml`, `train.log`, `eval.log` | cấu hình đã dùng và log |
