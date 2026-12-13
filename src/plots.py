@@ -60,8 +60,8 @@ def plot_preprocessing(df, save_path, num_samples=4, seed=42):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Xem thử ảnh sau tiền xử lý")
-    parser.add_argument("--data-dir", required=True)
-    parser.add_argument("--num-samples", type=int, default=4)
+    parser.add_argument("--data_dir", required=True)
+    parser.add_argument("--num_samples", type=int, default=4)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", default="outputs/preprocess_samples.png")
     args = parser.parse_args()

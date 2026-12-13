@@ -71,6 +71,8 @@ flowchart LR
 ## Cấu trúc thư mục
 
 ```text
+├── train.py                 # lệnh huấn luyện
+├── evaluate.py              # lệnh đánh giá
 ├── configs/default.yaml     # toàn bộ siêu tham số
 ├── src/
 │   ├── config.py            # đọc cấu hình YAML
@@ -112,29 +114,49 @@ python -c "import torch; print(torch.cuda.is_available())"   # phải in True
 Kiểm tra bước tiền xử lý (lưu ảnh vào `outputs/preprocess_samples.png`):
 
 ```bash
-python -m src.plots --data-dir <data_dir>
+python -m src.plots --data_dir <data_dir>
 ```
 
-**3. Huấn luyện và đánh giá:**
+**3. Huấn luyện** (chạy từ thư mục gốc của repo):
 
 ```bash
-bash scripts/train.sh <data_dir>
+python train.py \
+    --data_dir "/duong/dan/my_dataset" \
+    --output_dir "/duong/dan/checkpoints" \
+    --batch_size 16 \
+    --epochs 100
+```
 
-# Nhiều seed, đổi nơi lưu kết quả
-OUTPUT_DIR=outputs/all_seeds bash scripts/train.sh <data_dir> --seeds 42 100 2024 777 999
+| Tham số | Ý nghĩa | Mặc định |
+|---|---|---|
+| `--data_dir` | thư mục dữ liệu, chứa `train/`, `valid/`, `test/` | `data/FEFT` |
+| `--output_dir` | nơi lưu checkpoint và kết quả, tự tạo nếu chưa có | `outputs/default` |
+| `--batch_size` | số ảnh mỗi batch, giảm nếu thiếu VRAM | `32` |
+| `--epochs` | số epoch, phải lớn hơn `--save_after_epoch` | `30` |
+| `--save_after_epoch` | chỉ lưu best model sau epoch này | `15` |
+| `--lr` | learning rate | `1e-4` |
+| `--seeds` | một hoặc nhiều seed, ví dụ `--seeds 42 100 2024` | `42` |
+| `--num_workers` | số tiến trình đọc dữ liệu | `4` |
+| `--config` | file cấu hình YAML | `configs/default.yaml` |
+
+Tham số không truyền sẽ lấy từ file cấu hình.
+
+**4. Đánh giá trên tập test** (`--run_dir` là `--output_dir` lúc huấn luyện):
+
+```bash
+python evaluate.py --run_dir "/duong/dan/checkpoints"
+```
+
+**Huấn luyện rồi đánh giá bằng một lệnh**, có lưu log:
+
+```bash
+OUTPUT_DIR="/duong/dan/checkpoints" bash scripts/train.sh "/duong/dan/my_dataset" --batch_size 16 --epochs 100
 
 # Chạy nền qua SSH, log ở outputs/default/train.log
-nohup bash scripts/train.sh <data_dir> > /dev/null 2>&1 &
+nohup bash scripts/train.sh "/duong/dan/my_dataset" > /dev/null 2>&1 &
 ```
 
-Hoặc chạy riêng từng bước:
-
-```bash
-python -m src.train --data-dir <data_dir> --output-dir outputs/exp1
-python -m src.evaluate --run-dir outputs/exp1
-```
-
-Siêu tham số nằm trong `configs/default.yaml`; dùng file khác bằng `--config`.
+Các siêu tham số khác nằm trong `configs/default.yaml`.
 Lần chạy đầu cần mạng để tải trọng số ConvNeXt-Tiny pretrained (109 MB).
 
 **Kết quả** trong thư mục output:

@@ -1,6 +1,6 @@
 """Huấn luyện MultiExitConvNeXt trên một hoặc nhiều seed.
 
-    python -m src.train --data-dir /duong/dan/dataset
+    python train.py --data_dir /duong/dan/dataset
 """
 import argparse
 import json
@@ -18,6 +18,8 @@ from .data import build_loader, load_splits, print_split_summary
 from .losses import FocalLoss, MultiExit_SelfKDLoss
 from .model import MultiExitConvNeXt
 from .plots import plot_history
+
+DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "configs" / "default.yaml"
 
 
 def seed_everything(seed):
@@ -160,16 +162,16 @@ def update_summary(output_dir, row):
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Huấn luyện MultiExitConvNeXt")
-    parser.add_argument("--config", default="configs/default.yaml")
+    parser.add_argument("--config", default=DEFAULT_CONFIG)
     # Các tham số dưới đây ghi đè giá trị trong file config
-    parser.add_argument("--data-dir", help="thư mục chứa train/ valid/ test/")
-    parser.add_argument("--output-dir")
+    parser.add_argument("--data_dir", help="thư mục chứa train/ valid/ test/")
+    parser.add_argument("--output_dir", help="nơi lưu checkpoint, log và kết quả")
     parser.add_argument("--seeds", type=int, nargs="+")
     parser.add_argument("--epochs", type=int)
-    parser.add_argument("--save-after-epoch", type=int)
-    parser.add_argument("--batch-size", type=int)
+    parser.add_argument("--save_after_epoch", type=int)
+    parser.add_argument("--batch_size", type=int)
     parser.add_argument("--lr", type=float)
-    parser.add_argument("--num-workers", type=int)
+    parser.add_argument("--num_workers", type=int)
     return parser.parse_args()
 
 

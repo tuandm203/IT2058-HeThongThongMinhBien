@@ -1,6 +1,6 @@
 """Đánh giá trên tập test: từng exit head và cơ chế thoát sớm thật (qua gate).
 
-    python -m src.evaluate --run-dir outputs/default
+    python evaluate.py --run_dir outputs/default
 """
 import argparse
 from pathlib import Path
@@ -92,8 +92,8 @@ def evaluate_seed(cfg, run_dir, seed, test_df, loader, class_names, device):
 
 def main():
     parser = argparse.ArgumentParser(description="Đánh giá model đã huấn luyện trên tập test")
-    parser.add_argument("--run-dir", default="outputs/default", help="output_dir của lần huấn luyện")
-    parser.add_argument("--data-dir", help="ghi đè data_dir đã lưu khi huấn luyện")
+    parser.add_argument("--run_dir", default="outputs/default", help="output_dir của lần huấn luyện")
+    parser.add_argument("--data_dir", help="ghi đè data_dir đã lưu khi huấn luyện")
     parser.add_argument("--seeds", type=int, nargs="+", help="mặc định: mọi seed đã huấn luyện xong")
     args = parser.parse_args()
 

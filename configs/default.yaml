@@ -1,5 +1,5 @@
 # Cấu hình mặc định, lấy từ notebooks/main.ipynb.
-# Có thể ghi đè vài tham số từ dòng lệnh, xem: python -m src.train --help
+# Có thể ghi đè vài tham số từ dòng lệnh, xem: python train.py --help
 
 # --- Dữ liệu ---
 data_dir: data/FEFT          # chứa 3 thư mục con: train/ valid/ test/
