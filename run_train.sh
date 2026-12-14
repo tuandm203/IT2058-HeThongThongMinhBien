@@ -1,14 +1,14 @@
 #!/bin/bash
 # Huấn luyện rồi đánh giá trên tập test, chạy bằng SLURM.
 #
-#   mkdir -p /datastore/thienntb/logs/tuandm      # làm một lần, trước khi sbatch
 #   sbatch run_train.sh                           # chạy thử 2 epoch -> outputs/smoke
 #   sbatch run_train.sh exp1 --batch_size 16 --epochs 100   # train thật -> outputs/exp1
 #
 # Tham số đầu là tên lần chạy, phần còn lại chuyển nguyên cho train.py.
+# Log của job nằm ngay thư mục gốc của repo: SLURM không tự tạo thư mục log,
+# trỏ vào thư mục chưa có thì job chết ngay mà không để lại log.
 #SBATCH --job-name=feft_train
-#SBATCH --output=/datastore/thienntb/logs/tuandm/%x_%j.out
-#SBATCH --error=/datastore/thienntb/logs/tuandm/%x_%j.err
+#SBATCH --output=/datastore/thienntb/projects/tuandm/IT2058-HeThongThongMinhBien/%x_%j.out
 #SBATCH --account=uit
 #SBATCH --partition=normal
 #SBATCH --gres=gpu:2g.35gb:1
@@ -22,7 +22,8 @@ set -eo pipefail
 MY_ID="tuandm"
 PROJECT_DIR="/datastore/thienntb/projects/$MY_ID/IT2058-HeThongThongMinhBien"
 DATA_DIR="/datastore/thienntb/datasets/$MY_ID/FFF"
-VENV_DIR="/datastore/thienntb/projects/$MY_ID/env/my_env"
+# Dùng môi trường đang bật lúc gõ sbatch, nếu không có thì lấy đường dẫn mặc định
+VENV_DIR="${VIRTUAL_ENV:-/datastore/thienntb/projects/$MY_ID/env/my_env}"
 
 if [ $# -eq 0 ]; then
     set -- smoke --batch_size 16 --epochs 2 --save_after_epoch 1

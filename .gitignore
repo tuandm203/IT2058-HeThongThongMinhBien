@@ -10,3 +10,4 @@ __pycache__/
 *.pt
 *.pth
 deploy/jetson_nano/jetson_onnx_pack.zip
+/feft_train_*.out
