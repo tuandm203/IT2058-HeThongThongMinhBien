@@ -1,0 +1,50 @@
+#!/bin/bash
+# Huấn luyện rồi đánh giá trên tập test, chạy bằng SLURM.
+#
+#   mkdir -p /datastore/thienntb/logs/tuandm      # làm một lần, trước khi sbatch
+#   sbatch run_train.sh                           # chạy thử 2 epoch -> outputs/smoke
+#   sbatch run_train.sh exp1 --batch_size 16 --epochs 100   # train thật -> outputs/exp1
+#
+# Tham số đầu là tên lần chạy, phần còn lại chuyển nguyên cho train.py.
+#SBATCH --job-name=feft_train
+#SBATCH --output=/datastore/thienntb/logs/tuandm/%x_%j.out
+#SBATCH --error=/datastore/thienntb/logs/tuandm/%x_%j.err
+#SBATCH --account=uit
+#SBATCH --partition=normal
+#SBATCH --gres=gpu:2g.35gb:1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=60G
+#SBATCH --time=72:00:00
+
+# Dừng ngay khi có lệnh lỗi, để không đánh giá khi huấn luyện thất bại
+set -eo pipefail
+
+MY_ID="tuandm"
+PROJECT_DIR="/datastore/thienntb/projects/$MY_ID/IT2058-HeThongThongMinhBien"
+DATA_DIR="/datastore/thienntb/datasets/$MY_ID/FFF"
+VENV_DIR="/datastore/thienntb/projects/$MY_ID/env/my_env"
+
+if [ $# -eq 0 ]; then
+    set -- smoke --batch_size 16 --epochs 2 --save_after_epoch 1
+fi
+RUN_NAME="$1"
+shift
+OUTPUT_DIR="$PROJECT_DIR/outputs/$RUN_NAME"
+
+export PYTHONUNBUFFERED=1   # ghi log ngay, không đợi đầy buffer
+export PYTHONUTF8=1         # log có tiếng Việt
+
+source "$VENV_DIR/bin/activate"
+cd "$PROJECT_DIR"
+mkdir -p "$OUTPUT_DIR"
+
+echo "BẮT ĐẦU JOB $SLURM_JOB_ID TRÊN NODE $SLURMD_NODENAME: $(date)"
+echo "Output: $OUTPUT_DIR | Tham số: $*"
+nvidia-smi
+# Báo lỗi sớm thay vì âm thầm huấn luyện bằng CPU
+python -c "import torch; assert torch.cuda.is_available(), 'PyTorch không nhận GPU'; print('GPU:', torch.cuda.get_device_name(0))"
+
+python train.py --data_dir "$DATA_DIR" --output_dir "$OUTPUT_DIR" "$@" 2>&1 | tee "$OUTPUT_DIR/train.log"
+python evaluate.py --run_dir "$OUTPUT_DIR" 2>&1 | tee "$OUTPUT_DIR/eval.log"
+
+echo "HOÀN THÀNH: $(date)"
