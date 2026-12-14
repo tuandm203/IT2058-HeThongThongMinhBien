@@ -1,8 +1,8 @@
 #!/bin/bash
 # Huấn luyện rồi đánh giá trên tập test, chạy bằng SLURM.
 #
-#   sbatch run_train.sh                           # chạy thử 2 epoch -> outputs/smoke
-#   sbatch run_train.sh exp1 --batch_size 16 --epochs 100   # train thật -> outputs/exp1
+#   sbatch run_train.sh      # train thật: 5 seed, mỗi seed 40 epoch -> outputs/5seeds_40ep
+#   sbatch run_train.sh smoke --batch_size 16 --epochs 2 --save_after_epoch 1   # chạy thử
 #
 # Tham số đầu là tên lần chạy, phần còn lại chuyển nguyên cho train.py.
 # Log của job nằm ngay thư mục gốc của repo: SLURM không tự tạo thư mục log,
@@ -26,7 +26,7 @@ DATA_DIR="/datastore/thienntb/datasets/$MY_ID/FFF"
 VENV_DIR="${VIRTUAL_ENV:-/datastore/thienntb/projects/$MY_ID/env/my_env}"
 
 if [ $# -eq 0 ]; then
-    set -- smoke --batch_size 16 --epochs 2 --save_after_epoch 1
+    set -- 5seeds_40ep --batch_size 16 --epochs 40 --seeds 42 100 2024 777 999
 fi
 RUN_NAME="$1"
 shift
