@@ -26,6 +26,16 @@ RUN_NAME="${1:-5seeds_40ep}"
 shift || true   # không truyền tham số nào thì shift báo lỗi, bỏ qua
 RUN_DIR="$PROJECT_DIR/outputs/$RUN_NAME"
 
+# Chỉ làm việc trong outputs/ của project: tên lần chạy không được chứa đường dẫn
+if [[ "$RUN_NAME" == */* || "$RUN_NAME" == .* || "$RUN_NAME" == -* ]]; then
+    echo "LỖI: tên lần chạy không hợp lệ: '$RUN_NAME'. Ví dụ đúng: 5seeds_40ep"
+    exit 1
+fi
+if [ ! -f "$RUN_DIR/config.yaml" ] || [ ! -f "$RUN_DIR/seeds_summary.csv" ]; then
+    echo "LỖI: $RUN_DIR thiếu config.yaml hoặc seeds_summary.csv"
+    exit 1
+fi
+
 export PYTHONUNBUFFERED=1   # ghi log ngay, không đợi đầy buffer
 export PYTHONUTF8=1         # log có tiếng Việt
 
