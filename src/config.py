@@ -1,10 +1,8 @@
 """Cấu hình huấn luyện: đọc từ YAML, ghi đè bằng tham số dòng lệnh."""
-from dataclasses import MISSING, asdict, dataclass, fields
+from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 
 import yaml
-
-DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "configs" / "default.yaml"
 
 
 @dataclass
@@ -35,8 +33,6 @@ class Config:
     val_f1_weights: list
     gate_thresholds: list
     focus_class: str
-    # Có mặc định để config.yaml của các lần chạy cũ vẫn đọc được và giữ đúng cách xử lý cũ
-    zoom_roi: bool = False
 
     @classmethod
     def load(cls, path, **overrides):
@@ -45,12 +41,10 @@ class Config:
         values.update({k: v for k, v in overrides.items() if v is not None})
 
         names = {f.name for f in fields(cls)}
-        required = {f.name for f in fields(cls) if f.default is MISSING}
-        missing, unknown = required - values.keys(), values.keys() - names
-        if missing or unknown:
+        if values.keys() != names:
             raise ValueError(
-                f"Config {path} không hợp lệ. Thiếu: {sorted(missing)}, "
-                f"không nhận diện được: {sorted(unknown)}"
+                f"Config {path} không hợp lệ. Thiếu: {sorted(names - values.keys())}, "
+                f"không nhận diện được: {sorted(values.keys() - names)}"
             )
         return cls(**values)
 

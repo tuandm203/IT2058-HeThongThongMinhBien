@@ -137,7 +137,6 @@ python train.py \
 | `--lr` | learning rate | `1e-4` |
 | `--seeds` | một hoặc nhiều seed, ví dụ `--seeds 42 100 2024` | `42` |
 | `--num_workers` | số tiến trình đọc dữ liệu | `4` |
-| `--zoom_roi` / `--no-zoom_roi` | bật/tắt phóng to vùng tim ở nửa phải | bật |
 | `--config` | file cấu hình YAML | `configs/default.yaml` |
 
 Tham số không truyền sẽ lấy từ file cấu hình.

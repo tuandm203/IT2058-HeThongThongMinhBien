@@ -49,20 +49,17 @@ def print_split_summary(splits):
 class UltrasoundDataset(Dataset):
     """Đọc ảnh -> tiền xử lý ROI (kèm augmentation nếu is_training) -> tensor."""
 
-    def __init__(self, df, transform, is_training=False, zoom_roi=False):
+    def __init__(self, df, transform, is_training=False):
         self.df = df.reset_index(drop=True)
         self.transform = transform
         self.is_training = is_training
-        self.zoom_roi = zoom_roi
 
     def __len__(self):
         return len(self.df)
 
     def __getitem__(self, i):
         row = self.df.iloc[i]
-        img_bgr = preprocess_ultrasound_image(
-            row["filepath"], is_training=self.is_training, zoom_roi=self.zoom_roi
-        )
+        img_bgr = preprocess_ultrasound_image(row["filepath"], is_training=self.is_training)
         img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)  # backbone pretrained cần RGB
         return self.transform(Image.fromarray(img_rgb)), int(row["label_idx"])
 
@@ -83,9 +80,7 @@ def seed_worker(worker_id):
 
 def build_loader(df, cfg, is_training=False, seed=None):
     """Loader train: shuffle + augmentation theo seed. Loader valid/test: giữ nguyên thứ tự df."""
-    dataset = UltrasoundDataset(
-        df, build_transform(cfg.image_size), is_training=is_training, zoom_roi=cfg.zoom_roi
-    )
+    dataset = UltrasoundDataset(df, build_transform(cfg.image_size), is_training=is_training)
     train_kwargs = {}
     if is_training:
         train_kwargs = {

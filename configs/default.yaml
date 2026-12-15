@@ -5,7 +5,6 @@
 data_dir: data/FEFT          # chứa 3 thư mục con: train/ valid/ test/
 image_size: [224, 320]       # [cao, rộng]
 num_workers: 4
-zoom_roi: true               # phóng to vùng tim ở nửa phải (Doppler), nửa trái giữ nguyên
 
 # --- Huấn luyện ---
 output_dir: outputs/default

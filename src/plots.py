@@ -9,7 +9,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from .config import DEFAULT_CONFIG, Config
 from .data import load_splits
 from .preprocess import preprocess_ultrasound_image
 
@@ -42,7 +41,7 @@ def plot_history(history_path, save_path):
     plt.close(fig)
 
 
-def plot_preprocessing(df, save_path, num_samples=4, seed=42, zoom_roi=False):
+def plot_preprocessing(df, save_path, num_samples=4, seed=42):
     """Lưu ảnh so sánh ảnh gốc và ảnh sau khi che UI + cắt ROI."""
     samples = df.sample(min(num_samples, len(df)), random_state=seed)
     fig, axes = plt.subplots(len(samples), 2, figsize=(12, 4 * len(samples)), squeeze=False)
@@ -50,8 +49,7 @@ def plot_preprocessing(df, save_path, num_samples=4, seed=42, zoom_roi=False):
         raw = cv2.imread(row.filepath)
         ax_raw.imshow(cv2.cvtColor(raw, cv2.COLOR_BGR2RGB))
         ax_raw.set_title(f"GỐC - {row.label}\n{Path(row.filepath).name}")
-        processed = preprocess_ultrasound_image(row.filepath, zoom_roi=zoom_roi)
-        ax_roi.imshow(cv2.cvtColor(processed, cv2.COLOR_BGR2RGB))
+        ax_roi.imshow(cv2.cvtColor(preprocess_ultrasound_image(row.filepath), cv2.COLOR_BGR2RGB))
         ax_roi.set_title("ĐÃ XỬ LÝ (Masked + ROI)")
         ax_raw.axis("off")
         ax_roi.axis("off")
@@ -63,7 +61,6 @@ def plot_preprocessing(df, save_path, num_samples=4, seed=42, zoom_roi=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Xem thử ảnh sau tiền xử lý")
     parser.add_argument("--data_dir", required=True)
-    parser.add_argument("--config", default=DEFAULT_CONFIG, help="lấy zoom_roi từ file này")
     parser.add_argument("--num_samples", type=int, default=4)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", default="outputs/preprocess_samples.png")
@@ -71,6 +68,5 @@ if __name__ == "__main__":
 
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     splits, _ = load_splits(args.data_dir)
-    plot_preprocessing(splits["train"], args.output, args.num_samples, args.seed,
-                       zoom_roi=Config.load(args.config).zoom_roi)
+    plot_preprocessing(splits["train"], args.output, args.num_samples, args.seed)
     print(f"Đã lưu: {args.output}")
