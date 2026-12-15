@@ -5,17 +5,45 @@ import cv2
 import numpy as np
 
 
+def _expand_range(low, high, min_size, limit):
+    """Nới đoạn [low, high) quanh tâm cho đủ min_size, vẫn nằm trong [0, limit)."""
+    if high - low >= min_size:
+        return low, high
+    low = (low + high - min_size) // 2
+    low = max(0, min(low, limit - min_size))
+    return low, min(limit, low + min_size)
+
+
+def _zoom_to_canvas(roi, canvas_h, canvas_w):
+    """Phóng ROI to nhất có thể trong khung canvas, giữ tỉ lệ, đặt giữa nền đen."""
+    roi_h, roi_w = roi.shape[:2]
+    scale = min(canvas_h / roi_h, canvas_w / roi_w)
+    new_h = min(canvas_h, round(roi_h * scale))
+    new_w = min(canvas_w, round(roi_w * scale))
+
+    canvas = np.zeros((canvas_h, canvas_w, 3), dtype=roi.dtype)
+    top, left = (canvas_h - new_h) // 2, (canvas_w - new_w) // 2
+    canvas[top:top + new_h, left:left + new_w] = cv2.resize(
+        roi, (new_w, new_h), interpolation=cv2.INTER_LINEAR
+    )
+    return canvas
+
+
 def preprocess_ultrasound_image(image_path,
                                 top_left_h_ratio=0.40,
                                 top_left_w_ratio=0.08,
                                 pad_x=50,
                                 pad_y=50,
                                 max_noise_dist=120,
-                                is_training=False):   # BẬT/TẮT Augmentation
+                                is_training=False,    # BẬT/TẮT Augmentation
+                                zoom_roi=False,       # Phóng to ROI ở nửa phải
+                                min_roi_size=200):
     """
     Tiền xử lý ảnh siêu âm thai nhi có tích hợp Data Augmentation cho tập Train:
     - is_training=True: Áp dụng Lật ngang, Xoay (±15 độ), Chỉnh bão hòa (±20%).
     - is_training=False: Chỉ cắt ROI bình thường (Dùng cho Test/Validation).
+    - zoom_roi=True: Phóng ROI Doppler to hết nửa phải; nửa trái giữ nguyên để có bối cảnh.
+      min_roi_size (pixel) là cạnh ROI nhỏ nhất, tránh phóng quá mức khi vùng màu rất nhỏ.
     """
     img = cv2.imread(image_path)
     if img is None:
@@ -94,14 +122,16 @@ def preprocess_ultrasound_image(image_path,
         y_min = max(0, color_y_min - pad_y)
         y_max = min(H, color_y_max + pad_y)
 
-        right_processed[y_min:y_max, x_min:x_max] = right_raw[y_min:y_max, x_min:x_max]
-
     else:
         center_x, center_y = mid_x // 2, H // 2
         x_min, x_max = max(0, center_x - 120), min(mid_x, center_x + 120)
         y_min, y_max = max(0, center_y - 120), min(H, center_y + 120)
-        right_processed[y_min:y_max, x_min:x_max] = right_raw[y_min:y_max, x_min:x_max]
 
+    if zoom_roi:
+        x_min, x_max = _expand_range(x_min, x_max, min_roi_size, mid_x)
+        y_min, y_max = _expand_range(y_min, y_max, min_roi_size, H)
+
+    right_processed[y_min:y_max, x_min:x_max] = right_raw[y_min:y_max, x_min:x_max]
 
     # =========================================================================
     # 3b. BÔI ĐEN DẢI UI (làm TRƯỚC augmentation)
@@ -110,6 +140,14 @@ def preprocess_ultrasound_image(image_path,
     # =========================================================================
     right_processed[:int(H * 0.35), int(mid_x * 0.88):] = 0
     right_processed[int(H * 0.70):, :int(mid_x * 0.38)] = 0
+
+    # =========================================================================
+    # 3c. PHÓNG TO ROI (làm SAU khi bôi đen UI, vì UI nằm ở tọa độ cố định của ảnh gốc)
+    # =========================================================================
+    if zoom_roi:
+        right_processed = _zoom_to_canvas(
+            right_processed[y_min:y_max, x_min:x_max], *right_processed.shape[:2]
+        )
 
     # =========================================================================
     # 4. DATA AUGMENTATION (Đồng bộ Lật/Xoay cho CẢ 2 NỬA)

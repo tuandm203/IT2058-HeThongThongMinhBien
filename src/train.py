@@ -13,13 +13,11 @@ import torch
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.utils.class_weight import compute_class_weight
 
-from .config import Config
+from .config import DEFAULT_CONFIG, Config
 from .data import build_loader, load_splits, print_split_summary
 from .losses import FocalLoss, MultiExit_SelfKDLoss
 from .model import MultiExitConvNeXt
 from .plots import plot_history
-
-DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "configs" / "default.yaml"
 
 
 def seed_everything(seed):
@@ -172,6 +170,8 @@ def parse_args():
     parser.add_argument("--batch_size", type=int)
     parser.add_argument("--lr", type=float)
     parser.add_argument("--num_workers", type=int)
+    parser.add_argument("--zoom_roi", action=argparse.BooleanOptionalAction,
+                        help="phóng to vùng tim ở nửa phải (tắt bằng --no-zoom_roi)")
     return parser.parse_args()
 
 
