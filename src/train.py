@@ -172,6 +172,10 @@ def parse_args():
     parser.add_argument("--batch_size", type=int)
     parser.add_argument("--lr", type=float)
     parser.add_argument("--num_workers", type=int)
+    # Dùng cho thí nghiệm đối chứng
+    parser.add_argument("--max_lambda_kd", type=float, help="0 = tắt cả logit KD và feature KD")
+    parser.add_argument("--exit_weights", type=float, nargs=3, help="0 0 1 = chỉ huấn luyện Exit 3")
+    parser.add_argument("--val_f1_weights", type=float, nargs=3)
     return parser.parse_args()
 
 

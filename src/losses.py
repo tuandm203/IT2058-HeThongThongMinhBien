@@ -130,6 +130,9 @@ class MultiExit_SelfKDLoss(nn.Module):
         expected_risk = torch.sum(exit_probs * per_sample_risks, dim=-1).mean()
         expected_cost = torch.sum(exit_probs * self.exit_costs.to(y3.device), dim=-1).mean()
         loss_gate = expected_risk + self.current_beta_cost * expected_cost
+        if self.w1 == 0 and self.w2 == 0:
+            # Đối chứng một exit: bỏ gate, nếu không gradient của gate vẫn truyền về backbone
+            loss_gate = loss_gate * 0.0
 
         # 5. Tổng hợp Loss
         total_loss = (

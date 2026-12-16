@@ -2,6 +2,8 @@
 # Huấn luyện rồi đánh giá trên tập test, chạy bằng SLURM.
 #
 #   sbatch run_train.sh      # train thật: 5 seed, mỗi seed 40 epoch -> outputs/5seeds_40ep
+#   sbatch run_train.sh ablation_no_kd        # đối chứng B: tắt KD, giữ 3 exit
+#   sbatch run_train.sh ablation_single_exit  # đối chứng C: chỉ Exit 3, không KD, không gate
 #   sbatch run_train.sh smoke --batch_size 16 --epochs 2 --save_after_epoch 1   # chạy thử
 #
 # Tham số đầu là tên lần chạy, phần còn lại chuyển nguyên cho train.py.
@@ -25,11 +27,16 @@ DATA_DIR="/datastore/thienntb/datasets/$MY_ID/FFF"
 # Dùng môi trường đang bật lúc gõ sbatch, nếu không có thì lấy đường dẫn mặc định
 VENV_DIR="${VIRTUAL_ENV:-/datastore/thienntb/projects/$MY_ID/env/my_env}"
 
-if [ $# -eq 0 ]; then
-    set -- 5seeds_40ep --batch_size 16 --epochs 40 --seeds 42 100 2024 777 999
-fi
-RUN_NAME="$1"
-shift
+# Cấu hình chung của bản chính và hai bản đối chứng, để chỉ khác nhau đúng phần cần so
+COMMON="--batch_size 16 --epochs 40 --seeds 42 100 2024 777 999"
+RUN_NAME="${1:-5seeds_40ep}"
+[ $# -gt 0 ] && shift
+# Tham số gõ thêm đứng sau nên được ưu tiên, vd: ablation_no_kd --seeds 42
+case "$RUN_NAME" in
+    5seeds_40ep)          set -- $COMMON "$@" ;;
+    ablation_no_kd)       set -- $COMMON --max_lambda_kd 0 "$@" ;;
+    ablation_single_exit) set -- $COMMON --max_lambda_kd 0 --exit_weights 0 0 1 --val_f1_weights 0 0 1 "$@" ;;
+esac
 OUTPUT_DIR="$PROJECT_DIR/outputs/$RUN_NAME"
 
 export PYTHONUNBUFFERED=1   # ghi log ngay, không đợi đầy buffer
